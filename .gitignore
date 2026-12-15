@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.pem
+*.log
+*.dump
+
+*.zip
+*.sql.gz
+deliverables/

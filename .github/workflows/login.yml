@@ -1,0 +1,27 @@
+name: Login and permissions
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: noticeboard_test
+          POSTGRES_USER: nb_user
+          POSTGRES_PASSWORD: testonly
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U nb_user -d noticeboard_test" --health-interval=5s --health-timeout=5s --health-retries=10
+    env:
+      DB_NAME: noticeboard_test
+      DB_PASSWORD: testonly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r app/requirements.txt
+      - run: python -m unittest -v test_login
+        working-directory: app

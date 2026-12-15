@@ -1,0 +1,36 @@
+# Optional Docker Compose equivalent for Stage 2
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: noticeboard-db
+    environment:
+      POSTGRES_DB: noticeboard
+      POSTGRES_USER: nb_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - noticeboard-pgdata:/var/lib/postgresql/data
+    networks:
+      - noticeboard-net
+
+  web:
+    build: ../app
+    image: course-notice-board:v2
+    container_name: noticeboard-web
+    ports:
+      - "8080:5000"
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: noticeboard
+      DB_USER: nb_user
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    depends_on:
+      - db
+    networks:
+      - noticeboard-net
+
+volumes:
+  noticeboard-pgdata:
+
+networks:
+  noticeboard-net:

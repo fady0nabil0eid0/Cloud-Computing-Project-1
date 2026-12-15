@@ -1,0 +1,17 @@
+[Unit]
+Description=Course Notice Board Flask Web Application
+After=network.target postgresql.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/course-notice-board/app
+Environment="DB_HOST=localhost"
+Environment="DB_PORT=5432"
+Environment="DB_NAME=noticeboard"
+Environment="DB_USER=nb_user"
+EnvironmentFile=/etc/noticeboard.env
+ExecStart=/opt/course-notice-board/venv/bin/gunicorn --bind 127.0.0.1:5000 --workers 2 app:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

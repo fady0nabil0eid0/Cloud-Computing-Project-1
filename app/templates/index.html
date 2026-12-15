@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course Notice Board � Elsewedy University of Technology</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3eb;color:#242d29;font:16px/1.55 Arial,sans-serif;border-top:6px solid #81362b}
+header,main,footer{width:min(1100px,90%);margin:auto}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header,footer{padding:23px 0;font-size:14px}
+header{border-bottom:1px solid #bbb9ad}
+footer{border-top:1px solid #bbb9ad;color:#575e56}
+strong{font: bold 22px Georgia}
+main{padding:clamp(35px,7vw,96px) 0;min-height:76vh}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:9%;align-items:center}
+h1,h2{font:normal clamp(48px,7.6vw,104px)/1 Georgia;letter-spacing:-.055em;margin:22px 0}
+h2{font-size:32px;letter-spacing:-.03em;line-height:1.14;margin:12px 0}
+small,time{font:bold 12px/1.5 'Courier New',monospace;letter-spacing:.09em;text-transform:uppercase;color:#853b2c}
+p{color:#505851;max-width:65ch}
+.panel{background:#fffef9;border:1px solid #ccc8ba;border-top:4px solid #284d41;padding:clamp(22px,3vw,42px)}
+label{display:block;font-size:14px;font-weight:bold;margin:18px 0}
+input,textarea,button{font:inherit;padding:12px 14px;border:1px solid #999e91;border-radius:3px}
+input,textarea{display:block;width:100%;margin-top:6px;background:#f6f6ee;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid #bb7135;outline-offset:2px}
+button{background:#244b3e;border-color:#244b3e;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#163128}
+.panel button{width:100%}
+.roles,form.line{display:flex;gap:0;flex-wrap:nowrap}
+.roles label{position:relative;flex:1;margin:10px 0 0}
+.roles input{position:absolute;opacity:0}
+.roles span{display:block;text-align:center;padding:10px;border:1px solid #bbb9ad;cursor:pointer}
+:checked+span{background:#f4e6de;color:#783427;border-color:#87392e;box-shadow:inset 0 -2px #87392e}
+:focus-visible+span{outline:3px solid #bb7135}
+[role=alert]{color:#922b23}
+article,details{padding:26px 0;border-top:1px solid #bbb9ad;overflow-wrap:anywhere}
+article p{white-space:pre-wrap}
+summary{cursor:pointer;font-weight:bold;color:#244b3e}
+details form{margin-top:20px}
+.line input{margin:0;min-width:0}
+a{color:#74362c}
+@media(max-width:740px){.split{display:block}.panel{margin-top:32px}header,footer{gap:6px}h1{font-size:54px}}
+</style>
+<header><strong>Elsewedy University of Technology</strong>
+{% if user %}<form class="line" method="post" action="/logout">{{user.display_name}} � {{user.role|title}}
+<input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form>
+{% else %}Polytechnic of Egypt{% endif %}</header>
+{% if not user %}
+<main class="split">
+<section><small>CET 322 &nbsp; / &nbsp; Cloud Computing</small>
+<h1>Course<br>Notice Board</h1>
+<p>Sign in to check lab schedules, deadlines and updates from your instructors.</p></section>
+<form class="panel" method="post" action="/login">
+<h2>Sign in</h2>
+<input type="hidden" name="csrf" value="{{csrf}}">
+<div class="roles" role="group" aria-label="Account type">
+{% for role in ['student','instructor'] %}
+<label><input type="radio" name="role" value="{{role}}" {% if request.form.get('role','student') == role %}checked{% endif %}><span>{{role|title}}</span></label>
+{% endfor %}</div>
+<label>Username<input name="username" autocomplete="username" maxlength="64" required value="{{request.form.get('username','')}}"></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+<label>Authenticator code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 digits" required></label>{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<button>Sign in</button>
+</form></main>
+{% else %}
+<main>
+<small>CET 322 &nbsp; / &nbsp; Cloud Computing</small>
+<h1>Announcements</h1>
+{% if user.role == 'instructor' %}
+<details><summary>New announcement</summary><form class="panel" method="post" action="/post">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<label>Course code<input name="course_code" required maxlength="20" value="CET 322"></label>
+<label>Title<input name="title" maxlength="150" required></label>
+<label>Message<textarea name="body" rows="5" required maxlength="5000"></textarea></label>
+<button>Publish announcement</button></form></details>
+{% endif %}
+<div class="line" style="margin:24px 0"><form class="line"><input type="search" aria-label="Search notices" name="q" value="{{q}}" placeholder="Course or keyword" maxlength="100"><button>Search</button></form>
+{% if q %}<a href="/">Clear search</a>{% endif %}
+<small>{{notices|length}} results</small></div>
+{% for n in notices %}
+<article><div class="line"><small>{{n.course_code}}</small><time>{{n.created_at.strftime('%d %b %Y') if n.created_at else ''}}</time></div>
+<h2>{{n.title}}</h2><p>{{n.body}}</p>Posted by {{n.instructor_name}}</article>
+{% else %}<p>No announcements found.</p>{% endfor %}
+</main>
+{% endif %}
+<footer>Course Notice Board <span>Academic year 2026 / 2027</span></footer>
+</html>

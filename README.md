@@ -1,6 +1,6 @@
 # Cloud Computing Project 1
 
-CET 322 · Course Notice Board · Elsewedy University of Technology
+CET 322 � Course Notice Board � Elsewedy University of Technology
 
 Instructors publish notices under their own names. Students read and search announcements. The Flask application uses PostgreSQL for accounts, password hashes, time-based verification and one active session per user per database.
 
@@ -32,3 +32,4 @@ Install the application under /opt/course-notice-board/app with a Python virtual
 For hybrid, set the VM hostname in the ConfigMap before applying it. Allow only the required database traffic from the cluster. Create a separate noticeboard-hybrid-secret with DB_PASSWORD matching the VM and apply the hybrid manifests. Use `minikube -p minikube service noticeboard-hybrid-service --url`.
 
 This repository contains lab source and deployment templates. Local credentials, database backups, student records and submission documents are excluded.
+
