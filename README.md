@@ -33,3 +33,11 @@ For hybrid, set the VM hostname in the ConfigMap before applying it. Allow only 
 
 This repository contains lab source and deployment templates. Local credentials, database backups, student records and submission documents are excluded.
 
+
+## Announcement management and demo
+
+Instructors can edit their own course code, title and message or confirm permanent deletion. Students and other instructors cannot change these announcements. Legacy notices without an author ID are read-only.
+
+On Windows, run Show-Containers.cmd to list Docker and Minikube containers, images and status. This reads local runtime data without exposing Docker control to the web server. The VM runs Gunicorn directly.
+
+Rebuild the image after pulling changes. For existing installations use a fresh tag and roll out the web containers only. Keep the existing database and PVC.

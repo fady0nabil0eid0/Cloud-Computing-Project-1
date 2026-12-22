@@ -89,3 +89,48 @@ class Access(unittest.TestCase):
         self.assertIn(b"Sign in",self.c.get("/").data)
         with patch("otp.time.time",return_value=time.time()+60):
             self.assertEqual(login(client()),302)
+
+    def published_notice(self):
+        self.assertEqual(login(self.c, "instructor"), 302)
+        submit(self.c, "/post", course_code="CET", title="Original", body="Lab")
+        with database() as cur:
+            cur.execute("SELECT id FROM announcements")
+            return "/announcements/" + str(cur.fetchone()["id"])
+
+    def test_owner_changes_and_removes_notice(self):
+        url = self.published_notice()
+        self.assertIn(b"Save changes", self.c.get("/").data)
+        reader = client()
+        self.assertEqual(login(reader), 302)
+        self.assertEqual(submit(self.c, url+"/edit", course_code="ABC", title="Updated", body="Friday").status_code, 302)
+        self.assertIn(b"Friday", reader.get("/").data)
+        self.assertEqual(submit(self.c, url+"/delete", confirm="yes").status_code, 302)
+        self.assertNotIn(b"Friday", reader.get("/").data)
+
+    def test_protected_actions(self):
+        url = self.published_notice()
+        self.assertEqual(self.c.post(url+"/delete").status_code, 403)
+        self.assertEqual(submit(self.c, url+"/delete").status_code, 400)
+        self.assertEqual(submit(self.c, url+"/edit", title=" ").status_code, 400)
+        visitor = client()
+        self.assertEqual(submit(visitor, url+"/delete", confirm="yes").status_code, 403)
+        self.assertEqual(login(visitor), 302)
+        self.assertNotIn(b"Save changes", visitor.get("/").data)
+        self.assertEqual(submit(visitor, url+"/edit").status_code, 403)
+        self.assertEqual(submit(visitor, url+"/delete", confirm="yes").status_code, 403)
+        self.assertIn(b"Original", self.c.get("/").data)
+
+    def test_other_instructor_and_legacy(self):
+        url = self.published_notice()
+        with database() as cur:
+            cur.execute("UPDATE users SET role='instructor' WHERE username='student'")
+        other = client()
+        self.assertEqual(login(other, "student", role="instructor"), 302)
+        for account in [other, self.c]:
+            if account is self.c:
+                with database() as cur:
+                    cur.execute("UPDATE announcements SET author_id=NULL")
+            self.assertNotIn(b"Save changes", account.get("/").data)
+            self.assertEqual(submit(account, url+"/edit", course_code="X", title="X", body="X").status_code, 404)
+            self.assertEqual(submit(account, url+"/delete", confirm="yes").status_code, 404)
+            self.assertIn(b"Original", account.get("/").data)

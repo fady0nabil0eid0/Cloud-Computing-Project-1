@@ -161,17 +161,42 @@ def logout():
     return response
 
 
+def notice_fields():
+    fields = [request.form.get(key,"").strip() for key in ("course_code","title","body")]
+    if not all(0 < len(v) <= n for v,n in zip(fields,(20,150,5000))):
+        abort(400)
+    return fields
+
+
 @app.post("/post")
 def publish():
     with database() as cur:
         user = current_user(cur)
         if not user or user["role"] != "instructor":
             abort(403)
-        fields = [request.form.get(key,"").strip() for key in ("course_code","title","body")]
-        if not all(0 < len(v) <= n for v,n in zip(fields,(20,150,5000))):
-            abort(400)
+        fields = notice_fields()
         cur.execute("""INSERT INTO announcements(course_code,title,body,instructor_name,author_id)
                        VALUES (%s,%s,%s,%s,%s)""", (*fields,user["display_name"],user["id"]))
+    return redirect("/")
+
+
+@app.post("/announcements/<int:notice_id>/edit")
+@app.post("/announcements/<int:notice_id>/delete")
+def manage_notice(notice_id):
+    with database() as cur:
+        user = current_user(cur)
+        if not user or user["role"] != "instructor":
+            abort(403)
+        owner = (notice_id, user["id"])
+        if request.path.endswith("/delete"):
+            if request.form.get("confirm") != "yes":
+                abort(400)
+            cur.execute("DELETE FROM announcements WHERE id=%s AND author_id=%s", owner)
+        else:
+            cur.execute("""UPDATE announcements SET course_code=%s, title=%s, body=%s
+                           WHERE id=%s AND author_id=%s""", (*notice_fields(), *owner))
+        if not cur.rowcount:
+            abort(404)
     return redirect("/")
 
 

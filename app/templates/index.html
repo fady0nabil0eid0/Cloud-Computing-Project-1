@@ -40,6 +40,11 @@ details form{margin-top:20px}
 .line input{margin:0;min-width:0}
 a{color:#74362c}
 @media(max-width:740px){.split{display:block}.panel{margin-top:32px}header,footer{gap:6px}h1{font-size:54px}}
+.actions{display:flex;gap:20px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.actions button{padding:7px 16px;font-size:14px}
+.danger{background:#853b2c;border-color:#853b2c}
+dialog{width:min(520px,92%);color:inherit;border:1px solid #bbb9ad;background:#fffef9;padding:28px;overflow-wrap:anywhere}
+dialog::backdrop{background:#14201bc4}
 </style>
 <header><strong>Elsewedy University of Technology</strong>
 {% if user %}<form class="line" method="post" action="/logout">{{user.display_name}} � {{user.role|title}}
@@ -79,7 +84,31 @@ a{color:#74362c}
 <small>{{notices|length}} results</small></div>
 {% for n in notices %}
 <article><div class="line"><small>{{n.course_code}}</small><time>{{n.created_at.strftime('%d %b %Y') if n.created_at else ''}}</time></div>
-<h2>{{n.title}}</h2><p>{{n.body}}</p>Posted by {{n.instructor_name}}</article>
+<h2>{{n.title}}</h2><p>{{n.body}}</p>Posted by {{n.instructor_name}}
+{% if user.role == 'instructor' and n.author_id == user.id %}
+<div class="actions">
+<button type="button" onclick="document.getElementById('edit-{{n.id}}').showModal()">Edit</button>
+<button type="button" class="danger" onclick="document.getElementById('delete-{{n.id}}').showModal()">Delete</button>
+</div>
+<dialog id="edit-{{n.id}}" aria-label="Edit announcement">
+<form method="post" action="/announcements/{{n.id}}/edit">
+<h2>Edit announcement</h2>
+<input type="hidden" name="csrf" value="{{csrf}}">
+<label>Course code<input name="course_code" required maxlength="20" value="{{n.course_code}}"></label>
+<label>Title<input name="title" required maxlength="150" value="{{n.title}}"></label>
+<label>Message<textarea name="body" rows="5" required maxlength="5000">{{n.body}}</textarea></label>
+<div class="actions"><button>Save changes</button><button type="button" onclick="this.form.reset();this.closest('dialog').close()">Cancel</button></div>
+</form></dialog>
+<dialog id="delete-{{n.id}}" aria-label="Delete announcement">
+<form method="post" action="/announcements/{{n.id}}/delete">
+<h2>Delete announcement?</h2>
+<p>“{{n.title}}” will be permanently removed for everyone.</p>
+<input type="hidden" name="csrf" value="{{csrf}}">
+<div class="actions"><button type="button" autofocus onclick="this.closest('dialog').close()">Cancel</button>
+<button class="danger" name="confirm" value="yes">Delete permanently</button></div>
+</form></dialog>
+{% endif %}
+</article>
 {% else %}<p>No announcements found.</p>{% endfor %}
 </main>
 {% endif %}
