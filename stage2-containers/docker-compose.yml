@@ -14,7 +14,7 @@ services:
 
   web:
     build: ../app
-    image: course-notice-board:v3
+    image: course-notice-board:v4
     container_name: noticeboard-web
     ports:
       - "8080:5000"

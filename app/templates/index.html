@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Course Notice Board � Elsewedy University of Technology</title>
+<title>Course Notice Board &middot; Elsewedy University of Technology</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f6f3eb;color:#242d29;font:16px/1.55 Arial,sans-serif;border-top:6px solid #81362b}
@@ -45,9 +45,17 @@ a{color:#74362c}
 .danger{background:#853b2c;border-color:#853b2c}
 dialog{width:min(520px,92%);color:inherit;border:1px solid #bbb9ad;background:#fffef9;padding:28px;overflow-wrap:anywhere}
 dialog::backdrop{background:#14201bc4}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin:24px 0 12px;border-block:1px solid #c6c5b7;background:#fffdf7}
+.metrics div{padding:16px 18px}
+.metrics dt{font-size:14px;color:#575e56}
+.metrics dd{margin:4px 0 0;font:36px Georgia;color:#234b3c;font-variant-numeric:tabular-nums}
+.inventory{overflow:auto;margin:0 0 22px}
+.inventory table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.inventory td,.inventory th{padding:10px;border-bottom:1px solid #ccc8ba;overflow-wrap:anywhere;min-width:110px}
+.inventory caption{text-align:left;padding:12px 0;color:#81362b}
 </style>
 <header><strong>Elsewedy University of Technology</strong>
-{% if user %}<form class="line" method="post" action="/logout">{{user.display_name}} � {{user.role|title}}
+{% if user %}<form class="line" method="post" action="/logout">{{user.display_name}} &middot; {{user.role|title}}
 <input type="hidden" name="csrf" value="{{csrf}}"><button>Sign out</button></form>
 {% else %}Polytechnic of Egypt{% endif %}</header>
 {% if not user %}
@@ -72,6 +80,19 @@ dialog::backdrop{background:#14201bc4}
 <small>CET 322 &nbsp; / &nbsp; Cloud Computing</small>
 <h1>Announcements</h1>
 {% if user.role == 'instructor' %}
+<dl class="metrics" aria-label="Board KPIs">
+{% for label,value in [('Students',metrics.students),('Instructors',metrics.instructors),('Active sessions',metrics.sessions),('All notices',metrics.total),('Last 7 days',metrics.recent)] %}
+<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+{% endfor %}
+</dl>
+<details class="inventory"><summary>Containers and pods</summary>
+<p>Serving instance &middot; {{instance}} &middot; Database connected</p>
+{% if inventory %}
+<table><caption>{% if inventory.stale %}Outdated snapshot &middot; {% endif %}Collected {{inventory.stamp.strftime('%d %b %Y, %H:%M UTC')}}</caption>
+<thead><tr><th>Platform</th><th>Workload</th><th>Image</th><th>State</th></tr></thead>
+<tbody>{% for row in inventory.rows %}<tr>{% for field in row %}<td>{{field}}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% else %}<p>No snapshot yet. Run Show-Containers.cmd on the Windows host.</p>{% endif %}
+</details>
 <details><summary>New announcement</summary><form class="panel" method="post" action="/post">
 <input type="hidden" name="csrf" value="{{csrf}}">
 <label>Course code<input name="course_code" required maxlength="20" value="CET 322"></label>
@@ -102,7 +123,7 @@ dialog::backdrop{background:#14201bc4}
 <dialog id="delete-{{n.id}}" aria-label="Delete announcement">
 <form method="post" action="/announcements/{{n.id}}/delete">
 <h2>Delete announcement?</h2>
-<p>“{{n.title}}” will be permanently removed for everyone.</p>
+<p>"{{n.title}}" will be permanently removed for everyone.</p>
 <input type="hidden" name="csrf" value="{{csrf}}">
 <div class="actions"><button type="button" autofocus onclick="this.closest('dialog').close()">Cancel</button>
 <button class="danger" name="confirm" value="yes">Delete permanently</button></div>

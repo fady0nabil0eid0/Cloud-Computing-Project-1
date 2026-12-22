@@ -8,8 +8,8 @@ function Run-Checked {
 }
 $k = @('--context','minikube','--namespace','default')
 Run-Checked minikube -p minikube start --driver=docker
-Run-Checked docker build -t course-notice-board:v3 ./app
-Run-Checked minikube -p minikube image load course-notice-board:v3 --overwrite=true
+Run-Checked docker build -t course-notice-board:v4 ./app
+Run-Checked minikube -p minikube image load course-notice-board:v4 --overwrite=true
 $secret = Run-Checked kubectl @k get secret noticeboard-db-secret --ignore-not-found -o name
 if (!$secret) {
     $pw = Read-Host 'Stage 3 DB password (existing password for an existing volume, otherwise choose a new one)' -AsSecureString

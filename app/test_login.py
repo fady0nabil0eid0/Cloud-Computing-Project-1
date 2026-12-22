@@ -134,3 +134,29 @@ class Access(unittest.TestCase):
             self.assertEqual(submit(account, url+"/edit", course_code="X", title="X", body="X").status_code, 404)
             self.assertEqual(submit(account, url+"/delete", confirm="yes").status_code, 404)
             self.assertIn(b"Original", account.get("/").data)
+
+    def test_dashboard(self):
+        self.published_notice()
+        result = app.test_cli_runner().invoke(args=["record-status"],
+            input='[["Docker","web","v4","running"]]')
+        self.assertEqual(result.exit_code, 0, result.output)
+        view = self.c.get("/?q=missing").data
+        self.assertIn(b"All notices</dt><dd>1", view)
+        self.assertIn(b"running</td>", view)
+        reader = client()
+        self.assertEqual(login(reader), 302)
+        self.assertNotIn(b"Board KPIs", reader.get("/").data)
+        self.assertNotIn(b"running</td>", reader.get("/").data)
+        self.assertNotIn(b"Board KPIs", client().get("/").data)
+
+    def test_rotation(self):
+        self.assertEqual(login(self.c), 302)
+        result = app.test_cli_runner().invoke(args=["rotate-user", "student"],
+            input="replacement-123\nreplacement-123\n")
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn(b"Sign in", self.c.get("/").data)
+        self.assertEqual(login(client()), 401)
+
+    def test_readiness(self):
+        self.assertEqual(self.c.get("/health").json["version"], "v4")
+        self.assertEqual(self.c.get("/live").status_code, 200)

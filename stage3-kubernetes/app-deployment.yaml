@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: course-notice-board:v3
+          image: course-notice-board:v4
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
@@ -47,7 +47,7 @@ spec:
             periodSeconds: 5
           livenessProbe:
             httpGet:
-              path: /health
+              path: /live
               port: 5000
             initialDelaySeconds: 10
             periodSeconds: 10

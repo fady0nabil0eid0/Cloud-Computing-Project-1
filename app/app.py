@@ -1,4 +1,6 @@
 import base64
+import json
+import sys
 import otp
 import hashlib
 import os
@@ -70,6 +72,40 @@ def create_user(role, username, name, password):
     click.echo("Private authenticator setup key (time based): " + secret)
 
 
+@app.cli.command("rotate-user")
+@click.argument("username")
+@click.password_option()
+def rotate_user(username, password):
+    """Replace an exposed password and authenticator and end the old session."""
+    if not 12 <= len(password) <= 256:
+        raise click.ClickException("Use 12-256 characters.")
+    key = base64.b32encode(secrets.token_bytes(20)).decode()
+    with database() as cur:
+        cur.execute("""UPDATE users SET password_hash=%s, otp_secret=%s,
+                       last_step=NULL, session_hash=NULL, expires_at=NULL,
+                       failures=0, blocked_until=NULL WHERE username=%s""",
+                    (generate_password_hash(password), key, username.strip().lower()))
+        if not cur.rowcount:
+            raise click.ClickException("Unknown user.")
+    click.echo("Private authenticator setup key (time based): " + key)
+
+
+@app.cli.command("record-status")
+def record_status():
+    """Read a limited inventory from the operator's local collector."""
+    rows = json.loads(sys.stdin.read(65536))
+    if not isinstance(rows, list) or len(rows) > 100 or any(
+        not isinstance(row, list) or len(row) != 4 or
+        any(not isinstance(v, str) or len(v) > 180 for v in row)
+        for row in rows
+    ):
+        raise click.ClickException("Invalid inventory.")
+    with database() as cur:
+        cur.execute("""INSERT INTO board_inventory (id, collected, items)
+                       VALUES (1, now(), %s) ON CONFLICT (id) DO UPDATE
+                       SET collected=now(), items=excluded.items""", (json.dumps(rows),))
+
+
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -113,7 +149,23 @@ def index():
         cur.execute("""SELECT * FROM announcements
                        WHERE strpos(lower(course_code || ' ' || title || ' ' || body), lower(%s))>0
                        ORDER BY created_at DESC,id DESC""", (query,))
-        return page(user=user, notices=cur.fetchall(), q=query)
+        notices = cur.fetchall()
+        metrics = inventory = None
+        if user["role"] == "instructor":
+            cur.execute("""SELECT count(*) FILTER (WHERE role='student') AS students,
+                           count(*) FILTER (WHERE role='instructor') AS instructors,
+                           count(*) FILTER (WHERE expires_at>now()) AS sessions,
+                           (SELECT count(*) FROM announcements) AS total,
+                           (SELECT count(*) FROM announcements WHERE
+                              created_at >= now()-interval '7 days') AS recent
+                           FROM users""")
+            metrics = cur.fetchone()
+            cur.execute("""SELECT items AS rows, collected AT TIME ZONE 'UTC' AS stamp,
+                           collected < now()-interval '5 minutes' AS stale
+                           FROM board_inventory WHERE id=1""")
+            inventory = cur.fetchone()
+        return page(user=user, notices=notices, q=query, metrics=metrics,
+                    inventory=inventory, instance=socket.gethostname())
 
 
 @app.post("/login")
@@ -202,7 +254,17 @@ def manage_notice(notice_id):
 
 @app.get("/health")
 def health():
-    return dict(status="ok", host=socket.gethostname(), db_host=HOST)
+    try:
+        with database() as cur:
+            cur.execute("SELECT 1")
+    except psycopg2.Error:
+        return dict(status="unavailable"), 503
+    return dict(status="ok", version="v4", host=socket.gethostname(), db_host=HOST)
+
+
+@app.get("/live")
+def live():
+    return dict(status="ok")
 
 
 if __name__ == "__main__":

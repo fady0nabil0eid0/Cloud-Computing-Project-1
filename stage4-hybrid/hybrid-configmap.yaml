@@ -1,7 +1,7 @@
 apiVersion: v1
 data:
   DB_HOST: vm.example.invalid
-  DB_NAME: noticeboard
+  DB_NAME: noticeboard_hybrid
   DB_PORT: "5432"
   DB_USER: nb_user
 kind: ConfigMap
