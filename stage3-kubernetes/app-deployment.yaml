@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: course-notice-board:v2
+          image: course-notice-board:v3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000

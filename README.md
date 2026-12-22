@@ -1,6 +1,6 @@
 # Cloud Computing Project 1
 
-CET 322 � Course Notice Board � Elsewedy University of Technology
+CET 322   Course Notice Board   Elsewedy University of Technology
 
 Instructors publish notices under their own names. Students read and search announcements. The Flask application uses PostgreSQL for accounts, password hashes, time-based verification and one active session per user per database.
 
@@ -21,7 +21,7 @@ For a local test against disposable PostgreSQL use `docker compose -f compose.te
 
 ### Minikube
 
-Start the minikube profile with the Docker driver. Build course-notice-board:v2 from app and load it into Minikube. For an existing local installation, [Start-Stage3.ps1](Start-Stage3.ps1) handles this deployment from PowerShell using the default namespace. It prompts for the database password only if the Kubernetes Secret is missing. Use the existing PostgreSQL password if a volume already exists. Never delete a PVC to switch stages.
+Start the minikube profile with the Docker driver. Build course-notice-board:v3 from app and load it into Minikube. For an existing local installation, [Start-Stage3.ps1](Start-Stage3.ps1) handles this deployment from PowerShell using the default namespace. It prompts for the database password only if the Kubernetes Secret is missing. Use the existing PostgreSQL password if a volume already exists. Never delete a PVC to switch stages.
 
 For manual deployment create a Secret named noticeboard-db-secret with the DB_PASSWORD key. Apply stage3-kubernetes/postgres-deployment.yaml, wait for postgres-db, then apply the app deployment and service. Open with `minikube -p minikube service noticeboard-service --url`.
 
